@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моё приложение</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body {
+  font-family: sans-serif;
+  padding: 20px;
+  transition: 0.3s;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 20px;
+  margin-bottom: 15px;
+}
+
+#home { background: #fff3c4; }
+#profile { background: #e8ddff; }
+#settings { background: #fff0a8; }
+
+button {
+  background: #ffcf5c;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  margin: 5px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 999;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: #fff3c4;
+  color: #222;
+  padding: 25px;
+  border-radius: 20px;
+  width: 80%;
+  max-width: 300px;
+  text-align: center;
+}
+
+video {
+  width: 100%;
+  max-width: 280px;
+  border-radius: 12px;
+  margin-top: 15px;
+  background: #222;
+}
+</style>
+</head>
+
+<body>
+
+<div id="home" class="card">
+  <h1 id="greeting" style="color:red;">Привет, мир!</h1>
+  <p>Я создаю своё первое приложение!</p>
+  <p>Добро пожаловать в моё приложение!</p>
+
+  <button onclick="document.getElementById('greeting').textContent='Ура! Ты справилась!'">
+    Нажми меня
+  </button>
+
+  <button onclick="openConfirm()">
+    Мой профиль
+  </button>
+
+  <button onclick="showScreen('settings')">
+    Настройки
+  </button>
+</div>
+
+<div id="confirm" class="modal">
+  <div class="modal-content">
+    <h2>Подтверждение</h2>
+    <p>Перейти в профиль и включить фронтальную камеру?</p>
+    <button onclick="startCamera()">Продолжить</button>
+    <button onclick="closeConfirm()">Отмена</button>
+  </div>
+</div>
+
+<div id="profile" class="card hidden">
+  <h2>Мой профиль</h2>
+
+  <p>Твоё имя: <span id="username">Пока не указано</span></p>
+
+  <input type="text" id="nameInput" placeholder="Введи своё имя">
+
+  <button onclick="saveName()">Сохранить имя</button>
+
+  <p>Предпросмотр фронтальной камеры:</p>
+  <video id="camera" autoplay playsinline muted></video>
+
+  <button onclick="goBack()">Назад</button>
+</div>
+
+<div id="settings" class="card hidden">
+  <h2>Настройки</h2>
+
+  <button onclick="darkTheme()">Включить тёмную тему 🌙</button>
+
+  <button onclick="lightTheme()">Включить светлую тему ☀️</button>
+
+  <button onclick="showScreen('home')">Назад</button>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+const user = tg.initDataUnsafe.user;
+
+if (user) {
+  document.getElementById('username').textContent =
+    user.first_name;
+}
+tg.ready();
+tg.expand();
+if (user && user.username) {
+  document.getElementById('username').textContent =
+    user.first_name + ' (@' + user.username + ')';
+}
+let cameraStream = null;
+function showScreen(id) {
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('profile').classList.add('hidden');
+  document.getElementById('settings').classList.add('hidden');
+
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function openConfirm() {
+  document.getElementById('confirm').style.display = 'flex';
+}
+
+function closeConfirm() {
+  document.getElementById('confirm').style.display = 'none';
+}
+
+async function startCamera() {
+  closeConfirm();
+
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Браузер не поддерживает доступ к камере или страница открыта без HTTPS');
+    }
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: false
+    });
+
+    document.getElementById('camera').srcObject = cameraStream;
+
+  } catch (error) {
+    alert('Не удалось включить камеру: ' + error.message);
+  }
+
+  showScreen('profile');
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  document.getElementById('camera').srcObject = null;
+}
+
+function goBack() {
+  stopCamera();
+  showScreen('home');
+}
+
+function saveName() {
+  const name = document.getElementById('nameInput').value;
+
+  if (name.trim()) {
+    document.getElementById('username').textContent = name;
+  }
+}
+
+function darkTheme() {
+  document.body.style.backgroundColor = '#252333';
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.backgroundColor = '#39354d';
+    card.style.color = '#fff';
+  });
+}
+
+function lightTheme() {
+  document.body.style.backgroundColor = '#fff';
+
+  document.getElementById('home').style.backgroundColor = '#fff3c4';
+  document.getElementById('profile').style.backgroundColor = '#e8ddff';
+  document.getElementById('settings').style.backgroundColor = '#fff0a8';
+
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.color = '#000';
+  });
+}
+</script>
+
+</body>
+</html>
